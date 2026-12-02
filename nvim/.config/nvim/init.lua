@@ -220,6 +220,7 @@ do
     virtual_text = false,
     virtual_lines = false,
     float = { border = 'rounded', source = 'if_many', max_width = 90 },
+    jump = { severity = vim.diagnostic.severity.ERROR },
   }
 
   -- Show diagnostics for the entire cursor line only when requested.
