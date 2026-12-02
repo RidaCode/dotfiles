@@ -1332,6 +1332,9 @@ do
     keymap = {
       preset = 'enter',
 
+      ['<C-n>'] = { 'select_next', 'show', 'fallback' },
+      ['<C-p>'] = { 'select_prev', 'show', 'fallback' },
+
       ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
       ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
     },
