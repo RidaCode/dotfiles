@@ -330,6 +330,12 @@ do
         vim.schedule(function()
           if not vim.api.nvim_buf_is_valid(ev.buf) then return end
 
+          -- Jump to the beginning of failed terminal output.
+          if code ~= 0 and vim.api.nvim_get_current_buf() == ev.buf then
+            local keys = vim.keycode '<C-\\><C-n>ggzt'
+            vim.api.nvim_feedkeys(keys, 'in', false)
+          end
+
           local ns = vim.api.nvim_get_namespaces()['nvim.terminal.exitmsg']
           if not ns then return end
 
