@@ -1,6 +1,7 @@
 [user]
     name = RidaCode
-    email = abdulredha@live.com
+	email = 8484742+RidaCode@users.noreply.github.com
+	useConfigOnly = true
 
 [init]
     defaultBranch = main
