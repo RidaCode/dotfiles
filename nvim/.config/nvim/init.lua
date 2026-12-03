@@ -304,6 +304,49 @@ do
       syntax match CppRunWarning /^\s*what():/
     ]]
 
+    -- Customize the terminal exit message.
+    vim.api.nvim_create_autocmd('TermClose', {
+      buffer = vim.api.nvim_get_current_buf(),
+      once = true,
+      callback = function(ev)
+        local code = vim.v.event.status
+        if code < 0 then return end
+
+        local messages = {
+          [0] = 'Process completed successfully',
+          [130] = 'Interrupted (SIGINT)',
+          [132] = 'Illegal instruction (SIGILL)',
+          [134] = 'Process aborted (SIGABRT)',
+          [136] = 'Arithmetic exception (SIGFPE)',
+          [137] = 'Process killed (SIGKILL)',
+          [139] = 'Segmentation fault (SIGSEGV)',
+          [143] = 'Process terminated (SIGTERM)',
+        }
+
+        local message = messages[code] or 'Process failed'
+        local hl = code == 0 and 'DiagnosticOk' or 'DiagnosticError'
+
+        vim.schedule(function()
+          if not vim.api.nvim_buf_is_valid(ev.buf) then return end
+
+          local ns = vim.api.nvim_get_namespaces()['nvim.terminal.exitmsg']
+          if not ns then return end
+
+          local marks = vim.api.nvim_buf_get_extmarks(ev.buf, ns, 0, -1, {})
+
+          for _, mark in ipairs(marks) do
+            vim.api.nvim_buf_set_extmark(ev.buf, ns, mark[2], mark[3], {
+              id = mark[1],
+              virt_text = {
+                { ('[%s - exit %d]'):format(message, code), hl },
+              },
+              virt_text_pos = 'overlay',
+            })
+          end
+        end)
+      end,
+    })
+
     vim.wo.winbar = ''
     vim.cmd 'startinsert'
   end
