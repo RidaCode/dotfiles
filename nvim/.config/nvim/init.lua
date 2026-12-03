@@ -196,13 +196,15 @@ do
   -- Clear highlights on search when pressing <Esc> in normal mode
   --  See `:help hlsearch`
   -- Escape dismisses floating windows and clears search highlights.
+  -- Terminal windows must be closed by their running applications.
   vim.keymap.set('n', '<Esc>', function()
     vim.cmd 'nohlsearch'
 
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       local config = vim.api.nvim_win_get_config(win)
+      local buf = vim.api.nvim_win_get_buf(win)
 
-      if config.relative ~= '' then vim.api.nvim_win_close(win, true) end
+      if config.relative ~= '' and vim.bo[buf].buftype ~= 'terminal' then vim.api.nvim_win_close(win, true) end
     end
   end, { desc = 'Dismiss floating windows' })
 
@@ -245,7 +247,13 @@ do
   --
   -- NOTE: This won't work in all terminal emulators/tmux/etc. Try your own mapping
   -- or just use <C-\><C-n> to exit terminal mode
-  vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
+
+  -- Exit terminal mode without interfering with LazyGit.
+  vim.keymap.set('t', '<Esc><Esc>', function()
+    if vim.bo.filetype == 'lazygit' then return '<Esc><Esc>' end
+
+    return '<C-\\><C-n>'
+  end, { expr = true, desc = 'Exit terminal mode' })
 
   -- Compile and run C++ files in an ignored .build directory
   local function compile_and_run_cpp(use_raylib)
@@ -524,7 +532,7 @@ do
     override_editorconfig = false,
   }
 
-   -- Floating LazyGit integration.
+  -- Floating LazyGit integration.
   vim.pack.add { gh 'kdheepak/lazygit.nvim' }
 
   vim.g.lazygit_floating_window_scaling_factor = 0.85
@@ -532,7 +540,6 @@ do
 
   vim.keymap.set('n', '<leader>gg', '<cmd>LazyGitCurrentFile<CR>', { desc = 'Open LazyGit' })
 
-  
   -- Here is a more advanced configuration example that passes options to `gitsigns.nvim`
   --
   -- See `:help gitsigns` to understand what each configuration key does.
