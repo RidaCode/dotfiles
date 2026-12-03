@@ -262,6 +262,7 @@ do
       '-g3',
       '-O0',
       '-fsanitize=address,undefined',
+      '-fno-sanitize-address-use-after-scope',
       '-fno-omit-frame-pointer',
       '-fno-sanitize-recover=all',
       '-fdiagnostics-color=always',
