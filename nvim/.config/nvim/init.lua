@@ -289,6 +289,21 @@ do
     vim.cmd 'belowright 12split'
     vim.cmd('terminal ' .. table.concat(cmd, ' '))
 
+    -- Highlight linker errors and runtime diagnostics.
+    vim.cmd [[
+      highlight default link CppRunError DiagnosticError
+      highlight default link CppRunWarning DiagnosticWarn
+
+      syntax match CppRunError /undefined reference to.*/
+      syntax match CppRunError /multiple definition of.*/
+      syntax match CppRunError /collect2: error:/
+      syntax match CppRunError /Assertion .*/
+      syntax match CppRunError /terminate called.*/
+      syntax match CppRunError /Segmentation fault/
+      syntax match CppRunError /runtime error:/
+      syntax match CppRunWarning /^\s*what():/
+    ]]
+
     vim.wo.winbar = ''
     vim.cmd 'startinsert'
   end
