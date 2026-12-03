@@ -524,6 +524,15 @@ do
     override_editorconfig = false,
   }
 
+   -- Floating LazyGit integration.
+  vim.pack.add { gh 'kdheepak/lazygit.nvim' }
+
+  vim.g.lazygit_floating_window_scaling_factor = 0.85
+  vim.g.lazygit_floating_window_winblend = 0
+
+  vim.keymap.set('n', '<leader>gg', '<cmd>LazyGitCurrentFile<CR>', { desc = 'Open LazyGit' })
+
+  
   -- Here is a more advanced configuration example that passes options to `gitsigns.nvim`
   --
   -- See `:help gitsigns` to understand what each configuration key does.
