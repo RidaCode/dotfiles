@@ -258,7 +258,7 @@ do
       '&& mkdir -p .build',
       '&& g++',
       '-std=c++23',
-      '-g',
+      '-g3',
       '-O0',
       '-fdiagnostics-color=always',
       '-Wall',
