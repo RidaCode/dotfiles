@@ -15,6 +15,10 @@ zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 # Better command-line editing
 bindkey -e
 
+# Navigate between words with Ctrl + Left/Right
+bindkey '^[[1;5D' backward-word
+bindkey '^[[1;5C' forward-word
+
 # Useful aliases
 # alias ll='ls -lah'
 # alias la='ls -A'
