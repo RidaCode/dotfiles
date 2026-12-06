@@ -26,3 +26,6 @@ window-save-state = always
 # Forward Super+J/K to terminal applications
 keybind = super+j=csi:106;9u
 keybind = super+k=csi:107;9u
+
+# No zoom reset by mistake, still allow terminal applications to use Ctrl+0.
+keybind = ctrl+0=unbind
