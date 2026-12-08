@@ -29,3 +29,6 @@ keybind = super+k=csi:107;9u
 
 # No zoom reset by mistake, still allow terminal applications to use Ctrl+0.
 keybind = ctrl+0=unbind
+
+# Disable accidental opening of the configuration editor.
+keybind = ctrl+,=unbind
