@@ -286,6 +286,7 @@ do
       '-Wold-style-cast',
       '-Wnull-dereference',
       '-Woverloaded-virtual',
+      '-Wno-psabi',
       '*.cpp',
       '-o',
       output,
