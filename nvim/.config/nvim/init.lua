@@ -1436,8 +1436,22 @@ do
       ['<C-n>'] = { 'select_next', 'show', 'fallback' },
       ['<C-p>'] = { 'select_prev', 'show', 'fallback' },
 
-      ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
-      ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+      -- Only navigate snippets when the cursor is inside one.
+      ['<Tab>'] = {
+        'select_next',
+        function(cmp)
+          if require('luasnip').locally_jumpable(1) then return cmp.snippet_forward() end
+        end,
+        'fallback',
+      },
+
+      ['<S-Tab>'] = {
+        'select_prev',
+        function(cmp)
+          if require('luasnip').locally_jumpable(-1) then return cmp.snippet_backward() end
+        end,
+        'fallback',
+      },
     },
 
     appearance = {
