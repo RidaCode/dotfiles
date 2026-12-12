@@ -606,6 +606,9 @@ do
   require('which-key').setup {
     -- Delay between pressing a key and opening which-key (milliseconds)
     delay = 1000,
+
+    -- Don't automatically show WhichKey when entering Visual mode.
+    defer = function(ctx) return vim.tbl_contains({ 'v', 'V', '<C-V>' }, ctx.mode) end,
     icons = { mappings = vim.g.have_nerd_font },
     -- Document existing key chains
     spec = {
@@ -1422,7 +1425,170 @@ do
   -- NOTE: You can also specify plugin using a version range for its git tag.
   --  See `:help vim.version.range()` for more info
   vim.pack.add { { src = gh 'L3MON4D3/LuaSnip', version = vim.version.range '2.*' } }
-  require('luasnip').setup {}
+  local luasnip = require 'luasnip'
+
+  luasnip.setup {
+    keep_roots = false,
+    link_roots = false,
+    exit_roots = true,
+
+    region_check_events = { 'CursorMoved', 'CursorMovedI', 'InsertEnter' },
+    delete_check_events = { 'TextChanged', 'TextChangedI' },
+  }
+
+  -- Use Visual mode for snippet placeholders instead of Select mode.
+  vim.api.nvim_create_autocmd('ModeChanged', {
+    group = vim.api.nvim_create_augroup('SnippetVisualMode', { clear = true }),
+    pattern = '*:s',
+    callback = function()
+      local buf = vim.api.nvim_get_current_buf()
+
+      vim.schedule(function()
+        if vim.api.nvim_get_current_buf() == buf and vim.fn.mode() == 's' and luasnip.get_active_snip() then
+          vim.api.nvim_feedkeys(vim.keycode '<C-g>', 'ni', false)
+        end
+      end)
+    end,
+  })
+
+  -- Compare two buffer positions.
+  local function before(r1, c1, r2, c2) return r1 < r2 or (r1 == r2 and c1 < c2) end
+
+  -- Visually select an argument for editing.
+  local function select_argument(node)
+    local sr, sc, er, ec = node:range()
+
+    if sr == er and sc == ec then return end
+
+    -- Convert Treesitter's exclusive end position.
+    if vim.o.selection ~= 'exclusive' then
+      if ec == 0 then
+        er = er - 1
+        ec = #vim.api.nvim_buf_get_lines(0, er, er + 1, false)[1]
+      end
+
+      local line = vim.api.nvim_buf_get_lines(0, er, er + 1, false)[1]
+      ec = ec > 0 and vim.fn.byteidx(line, vim.fn.charidx(line, ec - 1)) or 0
+    end
+
+    local keys = {
+      '<Esc>',
+      ('<Cmd>call cursor(%d,%d)<CR>'):format(sr + 1, sc + 1),
+      'v',
+      ('<Cmd>call cursor(%d,%d)<CR>'):format(er + 1, ec + 1),
+    }
+
+    vim.api.nvim_feedkeys(vim.keycode(table.concat(keys)), 'ni', false)
+  end
+
+  -- Navigate only within the current snippet or argument list.
+  local function jump_argument(direction)
+    if vim.bo.buftype ~= '' or not vim.bo.modifiable then return end
+
+    local mode = vim.fn.mode()
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local row, col = cursor[1] - 1, cursor[2]
+
+    -- Use the beginning of the selection as our position.
+    if mode == 'v' or mode == 's' then
+      local anchor = vim.fn.getpos 'v'
+      local r, c = anchor[2] - 1, anchor[3] - 1
+
+      if before(r, c, row, col) then
+        row, col = r, c
+      end
+    end
+
+    -- Navigate active snippet placeholders without jumping to the exit.
+    if luasnip.in_snippet() and pcall(luasnip.activate_node, {
+      strict = true,
+      select = false,
+      pos = { row, col },
+    }) then
+      if luasnip.locally_jumpable(direction) then
+        local destination = luasnip.jump_destination(direction)
+
+        if destination and (destination:get_jump_index() or 0) > 0 then
+          luasnip.jump(direction)
+          return
+        end
+      end
+
+      -- Fall through to Treesitter for argument wraparound.
+    end
+
+    -- Handwritten C/C++ argument navigation.
+    local ft = vim.bo.filetype
+    if ft ~= 'cpp' and ft ~= 'c' then return end
+
+    local ok, parser = pcall(vim.treesitter.get_parser, 0)
+    if not ok or not parser then return end
+
+    parser:parse()
+
+    local found, node = pcall(vim.treesitter.get_node, {
+      pos = { row, col },
+    })
+
+    if not found then return end
+
+    -- Find the nearest enclosing argument or parameter list.
+    while node do
+      local kind = node:type()
+
+      if kind == 'argument_list' or kind == 'parameter_list' then break end
+
+      node = node:parent()
+    end
+
+    -- Never jump outside the current argument list.
+    if not node then return end
+
+    local args = {}
+
+    for child in node:iter_children() do
+      if child:named() and child:type() ~= 'comment' and not child:missing() then args[#args + 1] = child end
+    end
+
+    local target
+
+    for i, arg in ipairs(args) do
+      local sr, sc, er, ec = arg:range()
+
+      local inside = not before(row, col, sr, sc) and (before(row, col, er, ec) or (mode == 'i' and row == er and col == ec))
+
+      if inside then
+        target = args[i + direction]
+        break
+      end
+
+      if direction == 1 and before(row, col, sr, sc) then
+        target = arg
+        break
+      elseif direction == -1 and before(sr, sc, row, col) then
+        target = arg
+      end
+    end
+
+    -- Wrap around within the current argument list.
+    if not target then target = direction == 1 and args[1] or args[#args] end
+
+    if target then select_argument(target) end
+  end
+
+  -- Dedicated argument navigation.
+  vim.keymap.set({ 'n', 'i', 's', 'x' }, '<Tab>', function() jump_argument(1) end, { desc = 'Next argument' })
+
+  vim.keymap.set({ 'n', 'i', 's', 'x' }, '<S-Tab>', function() jump_argument(-1) end, { desc = 'Previous argument' })
+
+  -- Cancel active snippets when pressing Escape.
+  vim.keymap.set({ 'i', 's', 'x' }, '<Esc>', function()
+    while luasnip.get_active_snip() do
+      luasnip.unlink_current()
+    end
+
+    vim.api.nvim_feedkeys(vim.keycode '<Esc>', 'ni', false)
+  end, { desc = 'Exit mode and cancel snippet' })
 
   -- `friendly-snippets` contains a variety of premade snippets.
   --    See the README about individual language/framework/plugin snippets:
@@ -1440,22 +1606,9 @@ do
       ['<C-n>'] = { 'select_next', 'show', 'fallback' },
       ['<C-p>'] = { 'select_prev', 'show', 'fallback' },
 
-      -- Only navigate snippets when the cursor is inside one.
-      ['<Tab>'] = {
-        'select_next',
-        function(cmp)
-          if require('luasnip').locally_jumpable(1) then return cmp.snippet_forward() end
-        end,
-        'fallback',
-      },
-
-      ['<S-Tab>'] = {
-        'select_prev',
-        function(cmp)
-          if require('luasnip').locally_jumpable(-1) then return cmp.snippet_backward() end
-        end,
-        'fallback',
-      },
+      -- Argument navigation is handled independently.
+      ['<Tab>'] = false,
+      ['<S-Tab>'] = false,
     },
 
     appearance = {
