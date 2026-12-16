@@ -193,12 +193,12 @@ do
   -- [[ Basic Keymaps ]]
   --  See `:help vim.keymap.set()`
 
-  -- Clear highlights on search when pressing <Esc> in normal mode
-  --  See `:help hlsearch`
-  -- Escape dismisses floating windows and clears search highlights.
+  -- Escape clears multicursors, search highlights, and floating windows.
   -- Terminal windows must be closed by their running applications.
   vim.keymap.set('n', '<Esc>', function()
     vim.cmd 'nohlsearch'
+
+    vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace 'nvim.multicursor', 0, -1)
 
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
       local config = vim.api.nvim_win_get_config(win)
@@ -206,7 +206,7 @@ do
 
       if config.relative ~= '' and vim.bo[buf].buftype ~= 'terminal' then vim.api.nvim_win_close(win, true) end
     end
-  end, { desc = 'Dismiss floating windows' })
+  end, { desc = 'Clear multicursors, highlights and floating windows' })
 
   -- On-demand LSP philosophy
   -- Inspired by advice from ZedAShaw: https://www.twitch.tv/zedashaw
