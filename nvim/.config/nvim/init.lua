@@ -1436,21 +1436,6 @@ do
     delete_check_events = { 'TextChanged', 'TextChangedI' },
   }
 
-  -- Use Visual mode for snippet placeholders instead of Select mode.
-  vim.api.nvim_create_autocmd('ModeChanged', {
-    group = vim.api.nvim_create_augroup('SnippetVisualMode', { clear = true }),
-    pattern = '*:s',
-    callback = function()
-      local buf = vim.api.nvim_get_current_buf()
-
-      vim.schedule(function()
-        if vim.api.nvim_get_current_buf() == buf and vim.fn.mode() == 's' and luasnip.get_active_snip() then
-          vim.api.nvim_feedkeys(vim.keycode '<C-g>', 'ni', false)
-        end
-      end)
-    end,
-  })
-
   -- Compare two buffer positions.
   local function before(r1, c1, r2, c2) return r1 < r2 or (r1 == r2 and c1 < c2) end
 
@@ -1573,7 +1558,21 @@ do
     -- Wrap around within the current argument list.
     if not target then target = direction == 1 and args[1] or args[#args] end
 
-    if target then select_argument(target) end
+    if target then
+      -- Preserve snippet editing when wrapping around arguments.
+      if luasnip.in_snippet() then
+        local sr, sc = target:range()
+
+        if pcall(luasnip.activate_node, {
+          strict = true,
+          select = true,
+          pos = { sr, sc },
+        }) then return end
+      end
+
+      -- Existing arguments use normal Visual mode.
+      select_argument(target)
+    end
   end
 
   -- Dedicated argument navigation.
