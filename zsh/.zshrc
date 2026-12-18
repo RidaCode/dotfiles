@@ -141,3 +141,6 @@ export PATH="$HOME/.local/bin:$HOME/.dotnet/tools:$PATH"
 # Keep syntax highlighting last
 [[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
   source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Allow comments in interactive commands.
+setopt interactivecomments
