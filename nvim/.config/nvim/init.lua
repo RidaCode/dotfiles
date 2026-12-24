@@ -193,6 +193,15 @@ do
   -- [[ Basic Keymaps ]]
   --  See `:help vim.keymap.set()`
 
+  -- Respect automatic indentation when inserting on blank lines.
+  for _, key in ipairs { 'I', 'A' } do
+    vim.keymap.set('n', key, function()
+      if vim.api.nvim_get_current_line():match '^%s*$' then return '0i<C-f>' end
+
+      return key
+    end, { expr = true, desc = 'Insert with blank-line indentation' })
+  end
+
   -- Escape clears multicursors, search highlights, and floating windows.
   -- Terminal windows must be closed by their running applications.
   vim.keymap.set('n', '<Esc>', function()
