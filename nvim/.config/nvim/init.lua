@@ -1436,6 +1436,19 @@ do
     delete_check_events = { 'TextChanged', 'TextChangedI' },
   }
 
+  -- C++ lambda expression.
+  luasnip.add_snippets('cpp', {
+    luasnip.snippet(
+      'lam',
+      require('luasnip.extras.fmt').fmta('[<>](<>) {\n\t<>\n}<>', {
+        luasnip.insert_node(1),
+        luasnip.insert_node(2),
+        luasnip.insert_node(3),
+        luasnip.insert_node(0),
+      })
+    ),
+  })
+
   -- Compare two buffer positions.
   local function before(r1, c1, r2, c2) return r1 < r2 or (r1 == r2 and c1 < c2) end
 
